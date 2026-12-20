@@ -1,0 +1,124 @@
+# 分岐(if-else)のカバレージを検証するための、小さなワークフロー(Dify 1.11.1、DSL 0.5.0)。
+# input_1 に a が含まれていれば A のパス、含まれていなければ B のパスを通り、output_1 に A か B を返す。
+app:
+  description: 分岐のカバレージの検証用(テスト生成ツールの開発で使う)
+  icon: 🔀
+  icon_background: '#FFEAD5'
+  mode: workflow
+  name: 分岐の確認
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.5.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    edges:
+    - id: start-ifelse
+      source: start
+      sourceHandle: source
+      target: ifelse
+      targetHandle: target
+      type: custom
+      data: {sourceType: start, targetType: if-else, isInIteration: false}
+    - id: ifelse-a
+      source: ifelse
+      sourceHandle: 'true'
+      target: way_a
+      targetHandle: target
+      type: custom
+      data: {sourceType: if-else, targetType: template-transform, isInIteration: false}
+    - id: ifelse-b
+      source: ifelse
+      sourceHandle: 'false'
+      target: way_b
+      targetHandle: target
+      type: custom
+      data: {sourceType: if-else, targetType: template-transform, isInIteration: false}
+    - id: a-end
+      source: way_a
+      sourceHandle: source
+      target: end_a
+      targetHandle: target
+      type: custom
+      data: {sourceType: template-transform, targetType: end, isInIteration: false}
+    - id: b-end
+      source: way_b
+      sourceHandle: source
+      target: end_b
+      targetHandle: target
+      type: custom
+      data: {sourceType: template-transform, targetType: end, isInIteration: false}
+    nodes:
+    - id: start
+      type: custom
+      position: {x: 30, y: 200}
+      data:
+        type: start
+        title: 開始
+        desc: ''
+        variables:
+        - variable: input_1
+          label: input_1
+          type: text-input
+          required: true
+          max_length: 48
+          options: []
+    - id: ifelse
+      type: custom
+      position: {x: 330, y: 200}
+      data:
+        type: if-else
+        title: 分岐
+        desc: ''
+        cases:
+        - case_id: 'true'
+          logical_operator: and
+          conditions:
+          - id: cond_1
+            variable_selector: [start, input_1]
+            comparison_operator: contains
+            value: a
+            varType: string
+    - id: way_a
+      type: custom
+      position: {x: 630, y: 100}
+      data:
+        type: template-transform
+        title: 道A
+        desc: ''
+        template: A
+        variables: []
+    - id: way_b
+      type: custom
+      position: {x: 630, y: 300}
+      data:
+        type: template-transform
+        title: 道B
+        desc: ''
+        template: B
+        variables: []
+    - id: end_a
+      type: custom
+      position: {x: 930, y: 100}
+      data:
+        type: end
+        title: 終了A
+        desc: ''
+        outputs:
+        - variable: output_1
+          value_selector: [way_a, output]
+          value_type: string
+    - id: end_b
+      type: custom
+      position: {x: 930, y: 300}
+      data:
+        type: end
+        title: 終了B
+        desc: ''
+        outputs:
+        - variable: output_1
+          value_selector: [way_b, output]
+          value_type: string
+    viewport: {x: 0, y: 0, zoom: 1}

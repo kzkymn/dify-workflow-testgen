@@ -1,0 +1,35 @@
+"""フロー {{ name }} の呼び出し部品(生成プログラムが作成。直接編集しない)。
+
+生成時に DSL と管理画面から読み取った、このフローだけの値を持つ。呼び出しの処理は lib/ の共通部品が行う。
+"""
+import sys
+
+NAME = {{ name | py }}
+APP_NAME = {{ app_name | py }}
+DEVELOP_URL = {{ develop_url | py }}
+# 公開 API の URL。.env か環境変数に DIFY_API_URL があれば、そちらを使う
+API_URL = {{ api_url | py }}
+API_KEY_ENV = {{ api_key_env | py }}
+DSL_SHA256 = {{ dsl_sha256 | py }}
+
+# 入力項目(開始ノードの定義)
+INPUTS = {{ inputs | py }}
+
+# 出力項目と、終了ノードに書かれている Dify の型
+OUTPUTS = {{ outputs | py }}
+
+# 文書(document)として扱う拡張子。None なら lib/filetypes.json の対応表を使う
+DOCUMENT_EXTENSIONS = {{ document_extensions | py }}
+
+# カバレージの分母(仕様書 10章。pytest --coverage のときだけ使う)
+# ノード:付箋のメモと、繰り返し・ループの入口の印を除いたすべて
+COVERAGE_NODES = {{ coverage_nodes | py }}
+# 分岐:branch_id は、Dify の通知と DSL の線で使われる ID
+COVERAGE_BRANCHES = {{ coverage_branches | py }}
+
+
+def run(inputs, timeout=None):
+    """このフローを、テスト要件ファイルの inputs と同じ形の入力で1回実行し、Dify の応答(DifyResponse)を返す。"""
+    from lib import runner
+
+    return runner.call_flow(sys.modules[__name__], inputs, timeout)

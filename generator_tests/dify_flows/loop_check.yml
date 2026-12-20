@@ -1,0 +1,88 @@
+# ループノード(繰り返しとは別のノード)で、streaming のイベントがどう出るかを確かめる検証用ワークフロー(Dify 1.11.1、DSL 0.5.0)。
+# 中のノードを通ったあと「ループを抜ける」ノード(loop-end)で抜け、input_1 をそのまま返す。LLM は使わない。
+# 付箋のメモも1つ置く(DSL でメモがどう書かれるかを確かめるため)。
+app:
+  description: ループの検証用(テスト生成ツールの開発で使う)
+  icon: 🔁
+  icon_background: '#E0F2FE'
+  mode: workflow
+  name: ループの確認
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.5.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    edges:
+    - {id: e_start_loop, source: start, sourceHandle: source, target: loop_1, targetHandle: target, type: custom,
+       data: {sourceType: start, targetType: loop, isInLoop: false}}
+    - {id: e_loop_end, source: loop_1, sourceHandle: source, target: end, targetHandle: target, type: custom,
+       data: {sourceType: loop, targetType: end, isInLoop: false}}
+    - {id: e_ls_body, source: loop_1_start, sourceHandle: source, target: loop_body, targetHandle: target, type: custom,
+       zIndex: 1002, data: {sourceType: loop-start, targetType: template-transform, isInLoop: true, loop_id: loop_1}}
+    - {id: e_body_lend, source: loop_body, sourceHandle: source, target: loop_end_1, targetHandle: target, type: custom,
+       zIndex: 1002, data: {sourceType: template-transform, targetType: loop-end, isInLoop: true, loop_id: loop_1}}
+    nodes:
+    - id: start
+      type: custom
+      position: {x: 30, y: 200}
+      data:
+        type: start
+        title: 開始
+        desc: ''
+        variables:
+        - {variable: input_1, label: input_1, type: text-input, required: true, max_length: 48, options: []}
+    - id: loop_1
+      type: custom
+      position: {x: 330, y: 200}
+      width: 400
+      height: 200
+      data:
+        type: loop
+        title: ループ
+        desc: ''
+        loop_count: 3
+        break_conditions: []
+        logical_operator: and
+        loop_variables: []
+        start_node_id: loop_1_start
+        width: 400
+        height: 200
+    - id: loop_1_start
+      type: custom-loop-start
+      parentId: loop_1
+      position: {x: 24, y: 68}
+      zIndex: 1002
+      draggable: false
+      selectable: false
+      data: {type: loop-start, title: '', desc: '', isInLoop: true}
+    - id: loop_body
+      type: custom
+      parentId: loop_1
+      position: {x: 128, y: 68}
+      zIndex: 1002
+      data: {type: template-transform, title: ループの中, desc: '', isInLoop: true, loop_id: loop_1, template: L, variables: []}
+    - id: loop_end_1
+      type: custom
+      parentId: loop_1
+      position: {x: 300, y: 68}
+      zIndex: 1002
+      data: {type: loop-end, title: ループを抜ける, desc: '', isInLoop: true, loop_id: loop_1}
+    - id: note_1
+      type: custom-note
+      position: {x: 30, y: 400}
+      width: 240
+      height: 88
+      data: {type: '', title: '', desc: '', text: '', theme: blue, author: '', showAuthor: false, width: 240, height: 88}
+    - id: end
+      type: custom
+      position: {x: 830, y: 200}
+      data:
+        type: end
+        title: 終了
+        desc: ''
+        outputs:
+        - {variable: output_1, value_selector: [start, input_1], value_type: string}
+    viewport: {x: 0, y: 0, zoom: 1}

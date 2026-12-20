@@ -1,0 +1,2 @@
+name,develop_url,api_key_env,dsl_file
+flow1,http://localhost/app/xxxx-xxxx/develop,DIFY_FLOW_1_API_KEY,

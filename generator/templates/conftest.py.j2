@@ -1,0 +1,10 @@
+"""pytest の設定(生成プログラムが作成。中身は固定。直接編集しない)。
+
+lib/ を読み込めるようにし、lib/ の処理(結果の記録、Excel とログの出力、要約の表示)を pytest に組み込む。
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from lib.pytest_plugin import *  # noqa: E402,F401,F403

@@ -1,0 +1,206 @@
+# カバレージの数え方を決めるための検証用ワークフロー(Dify 1.11.1、DSL 0.5.0)。LLM は使わない。
+# input_1 の中身でパスが分かれる:
+#   a を含む      → パスA:コード「失敗しうる」。x も含むと失敗して失敗のパスへ進み、利用者向けの決まったメッセージを返す。
+#                   s も含むと5秒待つ
+#   b を含む      → パスB:2つのノードに並列に分かれ、合流してから終わる
+#   どちらでもない → パスC:1文字ずつに分けて、繰り返しで1文字ずつ処理する
+app:
+  description: カバレージの検証用(テスト生成ツールの開発で使う)
+  icon: 🧪
+  icon_background: '#E4FBCC'
+  mode: workflow
+  name: カバレージの確認
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.5.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    edges:
+    - {id: e_start_if, source: start, sourceHandle: source, target: ifelse, targetHandle: target, type: custom,
+       data: {sourceType: start, targetType: if-else, isInIteration: false}}
+    # 分岐:case_a / case_b / false(それ以外)
+    - {id: e_if_a, source: ifelse, sourceHandle: case_a, target: may_fail, targetHandle: target, type: custom,
+       data: {sourceType: if-else, targetType: code, isInIteration: false}}
+    - {id: e_if_b1, source: ifelse, sourceHandle: case_b, target: par_1, targetHandle: target, type: custom,
+       data: {sourceType: if-else, targetType: template-transform, isInIteration: false}}
+    - {id: e_if_b2, source: ifelse, sourceHandle: case_b, target: par_2, targetHandle: target, type: custom,
+       data: {sourceType: if-else, targetType: template-transform, isInIteration: false}}
+    - {id: e_if_c, source: ifelse, sourceHandle: 'false', target: split, targetHandle: target, type: custom,
+       data: {sourceType: if-else, targetType: code, isInIteration: false}}
+    # パスA:成功と失敗
+    - {id: e_ok, source: may_fail, sourceHandle: source, target: end_ok, targetHandle: target, type: custom,
+       data: {sourceType: code, targetType: end, isInIteration: false}}
+    - {id: e_ng, source: may_fail, sourceHandle: fail-branch, target: ng_message, targetHandle: target, type: custom,
+       data: {sourceType: code, targetType: template-transform, isInIteration: false}}
+    - {id: e_ng_end, source: ng_message, sourceHandle: source, target: end_ng, targetHandle: target, type: custom,
+       data: {sourceType: template-transform, targetType: end, isInIteration: false}}
+    # パスB:並列から合流
+    - {id: e_p1, source: par_1, sourceHandle: source, target: end_par, targetHandle: target, type: custom,
+       data: {sourceType: template-transform, targetType: end, isInIteration: false}}
+    - {id: e_p2, source: par_2, sourceHandle: source, target: end_par, targetHandle: target, type: custom,
+       data: {sourceType: template-transform, targetType: end, isInIteration: false}}
+    # パスC:繰り返し
+    - {id: e_split_it, source: split, sourceHandle: source, target: loop_it, targetHandle: target, type: custom,
+       data: {sourceType: code, targetType: iteration, isInIteration: false}}
+    - {id: e_it_end, source: loop_it, sourceHandle: source, target: end_it, targetHandle: target, type: custom,
+       data: {sourceType: iteration, targetType: end, isInIteration: false}}
+    - {id: e_itstart_body, source: loop_it_start, sourceHandle: source, target: it_body, targetHandle: target,
+       type: custom, zIndex: 1002,
+       data: {sourceType: iteration-start, targetType: template-transform, isInIteration: true, iteration_id: loop_it}}
+    nodes:
+    - id: start
+      type: custom
+      position: {x: 30, y: 300}
+      data:
+        type: start
+        title: 開始
+        desc: ''
+        variables:
+        - {variable: input_1, label: input_1, type: text-input, required: true, max_length: 48, options: []}
+    - id: ifelse
+      type: custom
+      position: {x: 330, y: 300}
+      data:
+        type: if-else
+        title: 分岐
+        desc: ''
+        cases:
+        - case_id: case_a
+          logical_operator: and
+          conditions:
+          - {id: c_a, variable_selector: [start, input_1], comparison_operator: contains, value: a, varType: string}
+        - case_id: case_b
+          logical_operator: and
+          conditions:
+          - {id: c_b, variable_selector: [start, input_1], comparison_operator: contains, value: b, varType: string}
+    - id: may_fail
+      type: custom
+      position: {x: 630, y: 100}
+      data:
+        type: code
+        title: 失敗しうる
+        desc: ''
+        code_language: python3
+        code: |
+          def main(arg1: str) -> dict:
+              if "s" in arg1:
+                  import time
+                  time.sleep(5)
+              if "x" in arg1:
+                  raise ValueError("使えない文字 x が含まれています")
+              return {"result": "成功"}
+        variables:
+        - {variable: arg1, value_selector: [start, input_1]}
+        outputs:
+          result: {type: string, children: null}
+        error_strategy: fail-branch
+    - id: end_ok
+      type: custom
+      position: {x: 930, y: 50}
+      data:
+        type: end
+        title: 終了(成功)
+        desc: ''
+        outputs:
+        - {variable: output_1, value_selector: [may_fail, result], value_type: string}
+    - id: ng_message
+      type: custom
+      position: {x: 930, y: 150}
+      data: {type: template-transform, title: 失敗時のメッセージ, desc: '',
+             template: 入力を処理できませんでした。入力内容を確かめてください, variables: []}
+    - id: end_ng
+      type: custom
+      position: {x: 1230, y: 150}
+      data:
+        type: end
+        title: 終了(失敗)
+        desc: ''
+        outputs:
+        - {variable: output_1, value_selector: [ng_message, output], value_type: string}
+    - id: par_1
+      type: custom
+      position: {x: 630, y: 250}
+      data: {type: template-transform, title: 並列1, desc: '', template: P1, variables: []}
+    - id: par_2
+      type: custom
+      position: {x: 630, y: 350}
+      data: {type: template-transform, title: 並列2, desc: '', template: P2, variables: []}
+    - id: end_par
+      type: custom
+      position: {x: 930, y: 300}
+      data:
+        type: end
+        title: 終了(並列)
+        desc: ''
+        outputs:
+        - {variable: output_1, value_selector: [par_1, output], value_type: string}
+        - {variable: output_2, value_selector: [par_2, output], value_type: string}
+    - id: split
+      type: custom
+      position: {x: 630, y: 500}
+      data:
+        type: code
+        title: 1文字ずつに分ける
+        desc: ''
+        code_language: python3
+        code: |
+          def main(arg1: str) -> dict:
+              return {"result": list(arg1)}
+        variables:
+        - {variable: arg1, value_selector: [start, input_1]}
+        outputs:
+          result: {type: 'array[string]', children: null}
+    - id: loop_it
+      type: custom
+      position: {x: 930, y: 500}
+      width: 400
+      height: 200
+      data:
+        type: iteration
+        title: 繰り返し
+        desc: ''
+        iterator_selector: [split, result]
+        output_selector: [it_body, output]
+        output_type: 'array[string]'
+        start_node_id: loop_it_start
+        is_parallel: false
+        parallel_nums: 10
+        error_handle_mode: terminated
+        flatten_output: true
+        width: 400
+        height: 200
+    - id: loop_it_start
+      type: custom-iteration-start
+      parentId: loop_it
+      position: {x: 24, y: 68}
+      zIndex: 1002
+      draggable: false
+      selectable: false
+      data: {type: iteration-start, title: '', desc: '', isInIteration: true}
+    - id: it_body
+      type: custom
+      parentId: loop_it
+      position: {x: 128, y: 68}
+      zIndex: 1002
+      data:
+        type: template-transform
+        title: 1文字の処理
+        desc: ''
+        isInIteration: true
+        iteration_id: loop_it
+        template: '[{{ ch }}]'
+        variables:
+        - {variable: ch, value_selector: [loop_it, item]}
+    - id: end_it
+      type: custom
+      position: {x: 1430, y: 500}
+      data:
+        type: end
+        title: 終了(繰り返し)
+        desc: ''
+        outputs:
+        - {variable: output_1, value_selector: [loop_it, output], value_type: 'array[string]'}
+    viewport: {x: 0, y: 0, zoom: 1}

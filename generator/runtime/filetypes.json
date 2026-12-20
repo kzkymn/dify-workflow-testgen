@@ -1,0 +1,7 @@
+{
+  "_説明": "拡張子とファイルの種類の対応表(仕様書 7.1節)。Dify 1.11.1 の既定(ETL_TYPE=dify)と同じ内容。document は、生成時に管理画面から読めた場合はそちらを使う。",
+  "image": ["gif", "jpeg", "jpg", "png", "svg", "webp"],
+  "video": ["mov", "mp4", "mpeg", "webm"],
+  "audio": ["amr", "m4a", "mp3", "mpga", "wav"],
+  "document": ["csv", "docx", "htm", "html", "markdown", "md", "mdx", "pdf", "properties", "txt", "vtt", "xls", "xlsx"]
+}

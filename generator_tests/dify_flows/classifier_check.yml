@@ -1,0 +1,71 @@
+# 質問分類器で、streaming のイベントから通ったパスが分かるかを確かめる検証用ワークフロー(Dify 1.11.1、DSL 0.5.0)。
+# 実行するたびに LLM(gpt-4o-mini)の利用料がかかる。ユーザーの了承を得て数回だけ試す。
+# input_1 が果物の話ならパス1、それ以外ならパス2。
+app:
+  description: 質問分類器の検証用(テスト生成ツールの開発で使う。実行すると LLM の利用料がかかる)
+  icon: 🏷️
+  icon_background: '#FEF7C3'
+  mode: workflow
+  name: 質問分類器の確認
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.5.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    edges:
+    - {id: e_start_qc, source: start, sourceHandle: source, target: qc, targetHandle: target, type: custom,
+       data: {sourceType: start, targetType: question-classifier, isInIteration: false}}
+    - {id: e_qc_1, source: qc, sourceHandle: class_1, target: end_1, targetHandle: target, type: custom,
+       data: {sourceType: question-classifier, targetType: end, isInIteration: false}}
+    - {id: e_qc_2, source: qc, sourceHandle: class_2, target: end_2, targetHandle: target, type: custom,
+       data: {sourceType: question-classifier, targetType: end, isInIteration: false}}
+    nodes:
+    - id: start
+      type: custom
+      position: {x: 30, y: 200}
+      data:
+        type: start
+        title: 開始
+        desc: ''
+        variables:
+        - {variable: input_1, label: input_1, type: text-input, required: true, max_length: 48, options: []}
+    - id: qc
+      type: custom
+      position: {x: 330, y: 200}
+      data:
+        type: question-classifier
+        title: 分類
+        desc: ''
+        query_variable_selector: [start, input_1]
+        model:
+          provider: langgenius/openai/openai
+          name: gpt-4o-mini
+          mode: chat
+          completion_params: {temperature: 0}
+        classes:
+        - {id: class_1, name: 果物の話}
+        - {id: class_2, name: それ以外}
+        instruction: ''
+        vision: {enabled: false}
+    - id: end_1
+      type: custom
+      position: {x: 630, y: 100}
+      data:
+        type: end
+        title: 終了1
+        desc: ''
+        outputs:
+        - {variable: output_1, value_selector: [qc, class_name], value_type: string}
+    - id: end_2
+      type: custom
+      position: {x: 630, y: 300}
+      data:
+        type: end
+        title: 終了2
+        desc: ''
+        outputs:
+        - {variable: output_1, value_selector: [qc, class_name], value_type: string}
+    viewport: {x: 0, y: 0, zoom: 1}

@@ -1,0 +1,19 @@
+# パスワードと API キーが入っている
+.env
+
+# 仮想環境(requirements.txt から作り直せる)
+.venv/
+
+# Python や pytest が自動で作るファイル
+__pycache__/
+.pytest_cache/
+
+# generate.py が作るテスト(実行結果の flow_tests/reports/ も含む)
+/flow_tests/
+
+# 手元の生成例
+/examples/
+
+# 手元の作業用の文書
+CLAUDE.md
+docs/WORKPLAN.md

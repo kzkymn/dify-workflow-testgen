@@ -1,0 +1,11 @@
+[project]
+name = "dify-testgen"
+version = "0.1.0"
+requires-python = "==3.14.11"
+
+[tool.pytest.ini_options]
+# 引数なしの `pytest` は、生成されたフローのテスト(flow_tests)を実行する。
+# 生成プログラム本体の単体テストは `pytest generator_tests` で実行する(docs/SPEC.md 9章)。
+testpaths = ["flow_tests"]
+# テスト名(「ファイル名/id」)の日本語を \u... に変換せず、そのまま表示する
+disable_test_id_escaping_and_forfeit_all_rights_to_community_support = true

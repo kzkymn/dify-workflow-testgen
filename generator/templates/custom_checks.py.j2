@@ -1,0 +1,23 @@
+"""フロー {{ name }} のカスタムチェック(生成プログラムは、このファイルを上書きしない)。
+
+テスト要件ファイルの auto_checks に「- custom: 関数名」と書くと、この中の同じ名前の関数が呼ばれる。
+
+関数は引数 ctx を1つ受け取る。ctx で使えるもの:
+    ctx.case          ケース(ctx.case.no、ctx.case.file、ctx.case.description など)
+    ctx.inputs        テスト要件ファイルに書いた入力
+    ctx.sent_inputs   実際に Dify に送った入力
+    ctx.outputs       Dify が返した出力(dict)
+    ctx.response      Dify の応答のすべて(http_status、run_status、error_message、error_code、
+                      elapsed_time、total_tokens、body(応答の JSON そのもの))
+
+合わなかったときは、assert で失敗させるか、理由の文字列を返す。合えば何も返さない(None)。
+関数自体がエラーで止まった場合、そのケースのテスト結果は error になる。
+
+例:
+    def check_1(ctx):
+        assert "東京" in ctx.outputs["output_1"], "output_1 に東京が含まれない"
+
+    def check_2(ctx):
+        if len(ctx.outputs["output_1"]) > len(ctx.inputs["input_1"]):
+            return "出力が入力より長い"
+"""

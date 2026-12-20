@@ -1,0 +1,24 @@
+"""フロー {{ name }} のテスト(生成プログラムが作成。直接編集しない)。
+
+testcases/{{ name }}/ の、_ で始まらない .xlsx のケースを1件ずつ実行する。
+pytest --cases <テスト結果の Excel> のときは、その Excel に残したケースだけを実行する。
+テスト名は test_flow[<テスト要件ファイル名>/<No.>]。
+"""
+import pytest
+
+from lib import runner
+from lib.clients.{{ name }} import client, custom_checks
+
+
+def pytest_generate_tests(metafunc):
+    runner.parametrize(metafunc, client)
+
+
+@pytest.fixture
+def record(request):
+    # 判定の前に止まったら(Dify に接続できない、書き間違いなど)、ここで止まり error になる
+    return runner.execute(request, request.param, client, custom_checks)
+
+
+def test_flow(record):
+    runner.verify(record)
